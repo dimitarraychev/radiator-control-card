@@ -1,5 +1,6 @@
 /* Radiator Control Card: header, runtime pill and on/off toggle. Matches AC Control Card. */
 const TAG = "radiator-control-card";
+const CARD_VERSION = "0.1.1-beta";
 const EDITOR = `${TAG}-editor`;
 const HEAT = "255,152,0";
 const OFF = "142,142,147";
@@ -52,19 +53,27 @@ class RadiatorControlCard extends HTMLElement {
         }
         .runtime ha-icon { display: flex; --mdc-icon-size: 18px; width: 18px; height: 18px; }
         .runtime[hidden] { display: none; }
-        .tgl {
-          all: unset; box-sizing: border-box; cursor: pointer; flex: none; position: relative;
-          width: 52px; height: 30px; border-radius: 15px; -webkit-tap-highlight-color: transparent;
-          background: color-mix(in srgb, var(--primary-text-color) 14%, transparent); transition: background .25s;
+        .track {
+          flex: none; padding: 3px; border-radius: 14px;
+          background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
         }
-        .tgl::after {
-          content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
-          background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .25s;
+        .seg { position: relative; display: grid; grid-template-columns: repeat(2, 40px); }
+        .ind {
+          position: absolute; top: 0; bottom: 0; left: 0; width: 50%; border-radius: 11px; pointer-events: none;
+          background: rgba(var(--rgb), .2); box-shadow: inset 0 0 0 1px rgba(var(--rgb), .4);
+          transition: transform .3s cubic-bezier(.4, 0, .2, 1), background .3s;
         }
-        .tgl[aria-checked="true"] { background: rgb(var(--rgb)); }
-        .tgl[aria-checked="true"]::after { transform: translateX(22px); }
-        .tgl:focus-visible { outline: 2px solid rgb(var(--rgb)); outline-offset: 2px; }
-        .tgl:disabled { opacity: .4; cursor: default; }
+        .seg.off .ind { transform: translateX(100%); }
+        .mbtn {
+          all: unset; box-sizing: border-box; position: relative; z-index: 1; cursor: pointer; height: 30px;
+          display: flex; align-items: center; justify-content: center; border-radius: 11px;
+          color: var(--secondary-text-color); --mdc-icon-size: 19px; -webkit-tap-highlight-color: transparent;
+        }
+        .mbtn[aria-pressed="true"] { color: rgb(var(--rgb)); }
+        .mbtn:focus-visible { outline: 2px solid rgb(var(--rgb)); outline-offset: -2px; }
+        .mbtn:disabled { opacity: .4; cursor: default; }
+        ha-card.bubble .track { border-radius: 20px; }
+        ha-card.bubble .ind, ha-card.bubble .mbtn { border-radius: 17px; }
         ha-card.bubble, ha-card.bubble:not(.off) {
           border-radius: 32px; padding: 8px 12px 8px 8px; backdrop-filter: none; -webkit-backdrop-filter: none;
           background: var(--ha-card-background, var(--card-background-color, #1e1e1e));
@@ -77,18 +86,23 @@ class RadiatorControlCard extends HTMLElement {
           <div class="tile"><ha-icon></ha-icon></div>
           <div class="info"><div class="name"></div><div class="sub"></div></div>
           <div class="runtime" hidden><ha-icon icon="mdi:progress-clock"></ha-icon><span></span></div>
-          <button class="tgl" role="switch"></button>
+          <div class="track"><div class="seg"><div class="ind"></div>
+            <button class="mbtn" data-s="on" title="Heat" aria-label="Heat"><ha-icon icon="mdi:fire"></ha-icon></button>
+            <button class="mbtn" data-s="off" title="Off" aria-label="Off"><ha-icon icon="mdi:power"></ha-icon></button>
+          </div></div>
         </div>
       </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
     this.$ = { card: $("ha-card"), tile: $(".tile ha-icon"), name: $(".name"), sub: $(".sub"),
-      run: $(".runtime"), runText: $(".runtime span"), tgl: $(".tgl") };
+      run: $(".runtime"), runText: $(".runtime span"), seg: $(".seg") };
     const more = () => this.dispatchEvent(new CustomEvent("hass-more-info",
       { detail: { entityId: this._config.entity }, bubbles: true, composed: true }));
     $(".tile").addEventListener("click", more);
     $(".info").addEventListener("click", more);
-    this.$.tgl.addEventListener("click", () =>
-      this._hass.callService("homeassistant", "toggle", { entity_id: this._config.entity }));
+    this.$.seg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-s]");
+      if (b) this._hass.callService("homeassistant", `turn_${b.dataset.s}`, { entity_id: this._config.entity });
+    });
   }
 
   static getConfigElement() { return document.createElement(EDITOR); }
@@ -143,9 +157,12 @@ class RadiatorControlCard extends HTMLElement {
     const run = on ? this._runtime(st) : "";
     el.run.hidden = !run;
     el.runText.textContent = run;
-    el.tgl.disabled = !usable;
-    el.tgl.setAttribute("aria-checked", String(on));
-    el.tgl.setAttribute("aria-label", `Turn ${on ? "off" : "on"}`);
+    el.seg.classList.toggle("off", !on);
+    el.seg.querySelectorAll(".mbtn").forEach((btn) => {
+      btn.disabled = !usable;
+      btn.setAttribute("aria-pressed", String(usable && (btn.dataset.s === "on") === on));
+    });
+    el.seg.querySelector(".ind").hidden = !usable;
   }
 }
 
@@ -192,3 +209,4 @@ if (!customElements.get(EDITOR)) customElements.define(EDITOR, RadiatorControlCa
 window.customCards = window.customCards || [];
 window.customCards.push({ type: TAG, name: "Radiator Control Card", preview: true,
   description: "On/off radiator card with runtime pill and glow." });
+console.info(`%c RADIATOR-CONTROL-CARD %c v${CARD_VERSION} `, "color:white;background:#FF9800;font-weight:700", "color:#FF9800;background:white");
