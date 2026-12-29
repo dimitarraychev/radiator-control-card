@@ -1,6 +1,6 @@
 /* Radiator Control Card: header, runtime pill and on/off toggle. Matches AC Control Card. */
 const TAG = "radiator-control-card";
-const CARD_VERSION = "0.1.3-beta";
+const CARD_VERSION = "0.1.4-beta";
 const EDITOR = `${TAG}-editor`;
 const HEAT = "255,152,0";
 const OFF = "142,142,147";
@@ -77,6 +77,12 @@ class RadiatorControlCard extends HTMLElement {
         .mbtn[aria-pressed="true"] { color: rgb(var(--rgb)); }
         .mbtn:focus-visible { outline: 2px solid rgb(var(--rgb)); outline-offset: -2px; }
         .mbtn:disabled { opacity: .4; cursor: default; }
+        .mbtn ha-icon { display: flex; width: var(--mdc-icon-size); height: var(--mdc-icon-size); }
+        ha-card.spin .mbtn[data-s="on"][aria-pressed="true"] ha-icon { animation: spin 2s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          ha-card.spin .mbtn[data-s="on"][aria-pressed="true"] ha-icon { animation: none; }
+        }
         ha-card.bubble .track { border-radius: 26px; }
         ha-card.bubble .ind, ha-card.bubble .mbtn { border-radius: 22px; }
         ha-card.bubble, ha-card.bubble:not(.off) {
@@ -92,7 +98,7 @@ class RadiatorControlCard extends HTMLElement {
           <div class="info"><div class="name"></div><div class="sub"></div></div>
           <div class="runtime" hidden><ha-icon icon="mdi:progress-clock"></ha-icon><span></span></div>
           <div class="track"><div class="seg"><div class="ind"></div>
-            <button class="mbtn" data-s="on" title="Heat" aria-label="Heat"><ha-icon icon="mdi:fire"></ha-icon></button>
+            <button class="mbtn" data-s="on" title="Fan" aria-label="Fan"><ha-icon icon="mdi:fan"></ha-icon></button>
             <button class="mbtn" data-s="off" title="Off" aria-label="Off"><ha-icon icon="mdi:power"></ha-icon></button>
           </div></div>
         </div>
@@ -158,6 +164,7 @@ class RadiatorControlCard extends HTMLElement {
     const drawing = !Number.isFinite(watts) || watts * (unit === "kW" ? 1000 : 1) > 5;
     el.card.classList.toggle("active", on && drawing);
     el.card.classList.toggle("static", c.animation === false);
+    el.card.classList.toggle("spin", c.fan_spin !== false);
     el.card.classList.toggle("bubble", c.card_style === "bubble");
     const run = on ? this._runtime(st) : "";
     el.run.hidden = !run;
@@ -174,7 +181,7 @@ class RadiatorControlCard extends HTMLElement {
 const LABELS = {
   entity: "Plug switch entity", name: "Name", icon: "Icon", power_entity: "Power sensor (optional)",
   duration_entity: "Runtime sensor (optional)", card_style: "Card style",
-  color: "Accent color, e.g. #ff9800", animation: "Glow animation",
+  color: "Accent color, e.g. #ff9800", animation: "Glow animation", fan_spin: "Spinning fan animation",
 };
 const SCHEMA = [
   { name: "entity", required: true, selector: { entity: { domain: ["switch", "input_boolean"] } } },
@@ -186,6 +193,7 @@ const SCHEMA = [
     { value: "mushroom", label: "Mushroom" }, { value: "bubble", label: "Bubble" }] } } },
   { name: "color", selector: { text: {} } },
   { name: "animation", selector: { boolean: {} } },
+  { name: "fan_spin", selector: { boolean: {} } },
 ];
 
 class RadiatorControlCardEditor extends HTMLElement {
@@ -205,7 +213,7 @@ class RadiatorControlCardEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     this._form.schema = SCHEMA;
-    this._form.data = { card_style: "mushroom", animation: true, ...this._config };
+    this._form.data = { card_style: "mushroom", animation: true, fan_spin: true, ...this._config };
   }
 }
 
