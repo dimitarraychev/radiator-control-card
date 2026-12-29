@@ -1,6 +1,6 @@
 /* Radiator Control Card: header, runtime pill and on/off toggle. Matches AC Control Card. */
 const TAG = "radiator-control-card";
-const CARD_VERSION = "0.1.2-beta";
+const CARD_VERSION = "0.1.3-beta";
 const EDITOR = `${TAG}-editor`;
 const HEAT = "255,152,0";
 const OFF = "142,142,147";
@@ -70,7 +70,7 @@ class RadiatorControlCard extends HTMLElement {
         }
         .seg.off .ind { transform: translateX(100%); }
         .mbtn {
-          all: unset; box-sizing: border-box; position: relative; z-index: 1; cursor: pointer; height: 44px; touch-action: manipulation;
+          all: unset; box-sizing: border-box; position: relative; z-index: 1; cursor: pointer; height: 40px; touch-action: manipulation;
           display: flex; align-items: center; justify-content: center; border-radius: 12px;
           color: var(--secondary-text-color); --mdc-icon-size: 24px; -webkit-tap-highlight-color: transparent;
         }
