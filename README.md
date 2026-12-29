@@ -4,11 +4,21 @@ Version 0.1.2-beta
 
 A compact Home Assistant card for a radiator on a smart plug (such as IKEA GRILLPLATS), styled to match AC Control Card. It has an inline heat/off selector, a runtime pill and a glow animation.
 
-## Install
+## Install with HACS
 
-1. Copy `radiator-control-card.js` to `/config/www/`.
-2. Go to Settings → Dashboards → ⋮ → Resources and add `/local/radiator-control-card.js?v=0.1.2` as a JavaScript module.
-3. Hard refresh the browser, then add **Radiator Control Card** to a dashboard.
+1. In Home Assistant, open HACS → ⋮ → **Custom repositories**.
+2. Enter `https://github.com/YOUR_USERNAME/radiator-control-card`, choose type **Dashboard**, then select **Add**.
+3. Search HACS for **Radiator Control Card** and download it.
+4. Refresh the browser, then add the card to a dashboard.
+
+HACS normally adds the dashboard resource for you. If your dashboards are in YAML mode, add it yourself:
+
+```yaml
+url: /hacsfiles/radiator-control-card/radiator-control-card.js
+type: module
+```
+
+If you installed it manually before, remove the old `/local/radiator-control-card.js` resource and file.
 
 ## Example
 
