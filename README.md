@@ -1,6 +1,6 @@
 # Radiator Control Card
 
-Version 0.1.2-beta
+Version 0.1.3-beta
 
 A compact Home Assistant card for a radiator on a smart plug (such as IKEA GRILLPLATS), styled to match AC Control Card. It has an inline heat/off selector, a runtime pill and a glow animation.
 
