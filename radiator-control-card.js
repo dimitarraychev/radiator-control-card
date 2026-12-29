@@ -1,6 +1,6 @@
 /* Radiator Control Card: header, runtime pill and on/off toggle. Matches AC Control Card. */
 const TAG = "radiator-control-card";
-const CARD_VERSION = "0.1.1-beta";
+const CARD_VERSION = "0.1.2-beta";
 const EDITOR = `${TAG}-editor`;
 const HEAT = "255,152,0";
 const OFF = "142,142,147";
@@ -17,7 +17,7 @@ class RadiatorControlCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" }).innerHTML = `
       <style>
-        :host { display: block; }
+        :host { display: block; container-type: inline-size; }
         ha-card {
           --rgb: ${OFF}; position: relative; overflow: hidden; box-sizing: border-box; padding: 12px;
           background: rgba(var(--rgb), .06); border: none; box-shadow: none;
@@ -33,7 +33,12 @@ class RadiatorControlCard extends HTMLElement {
         @media (prefers-reduced-motion: reduce) {
           ha-card.active { animation: none; box-shadow: inset 0 0 14px rgba(var(--rgb), .22); }
         }
-        .head { display: flex; align-items: center; gap: 12px; }
+        .head { display: flex; align-items: center; gap: 8px; }
+        /* narrow cards: drop the clock icon so the name keeps more room */
+        @container (max-width: 380px) {
+          .runtime { padding: 5px 8px; font-size: 12.5px; }
+          .runtime ha-icon { display: none; }
+        }
         .tile {
           flex: none; width: 65px; height: 65px; border-radius: 50%; margin: -18px -4px -18px -18px;
           display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -54,26 +59,26 @@ class RadiatorControlCard extends HTMLElement {
         .runtime ha-icon { display: flex; --mdc-icon-size: 18px; width: 18px; height: 18px; }
         .runtime[hidden] { display: none; }
         .track {
-          flex: none; padding: 3px; border-radius: 14px;
+          flex: none; padding: 4px; border-radius: 16px;
           background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
         }
-        .seg { position: relative; display: grid; grid-template-columns: repeat(2, 40px); }
+        .seg { position: relative; display: grid; grid-template-columns: repeat(2, 46px); }
         .ind {
-          position: absolute; top: 0; bottom: 0; left: 0; width: 50%; border-radius: 11px; pointer-events: none;
+          position: absolute; top: 0; bottom: 0; left: 0; width: 50%; border-radius: 12px; pointer-events: none;
           background: rgba(var(--rgb), .2); box-shadow: inset 0 0 0 1px rgba(var(--rgb), .4);
           transition: transform .3s cubic-bezier(.4, 0, .2, 1), background .3s;
         }
         .seg.off .ind { transform: translateX(100%); }
         .mbtn {
-          all: unset; box-sizing: border-box; position: relative; z-index: 1; cursor: pointer; height: 30px;
-          display: flex; align-items: center; justify-content: center; border-radius: 11px;
-          color: var(--secondary-text-color); --mdc-icon-size: 19px; -webkit-tap-highlight-color: transparent;
+          all: unset; box-sizing: border-box; position: relative; z-index: 1; cursor: pointer; height: 44px; touch-action: manipulation;
+          display: flex; align-items: center; justify-content: center; border-radius: 12px;
+          color: var(--secondary-text-color); --mdc-icon-size: 24px; -webkit-tap-highlight-color: transparent;
         }
         .mbtn[aria-pressed="true"] { color: rgb(var(--rgb)); }
         .mbtn:focus-visible { outline: 2px solid rgb(var(--rgb)); outline-offset: -2px; }
         .mbtn:disabled { opacity: .4; cursor: default; }
-        ha-card.bubble .track { border-radius: 20px; }
-        ha-card.bubble .ind, ha-card.bubble .mbtn { border-radius: 17px; }
+        ha-card.bubble .track { border-radius: 26px; }
+        ha-card.bubble .ind, ha-card.bubble .mbtn { border-radius: 22px; }
         ha-card.bubble, ha-card.bubble:not(.off) {
           border-radius: 32px; padding: 8px 12px 8px 8px; backdrop-filter: none; -webkit-backdrop-filter: none;
           background: var(--ha-card-background, var(--card-background-color, #1e1e1e));
