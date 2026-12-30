@@ -1,6 +1,6 @@
 # Radiator Control Card
 
-Version 0.1.4-beta
+Version 0.1.5-beta
 
 A compact Home Assistant card for a radiator on a smart plug (such as IKEA GRILLPLATS), styled to match AC Control Card. It has an inline fan/off selector, a runtime pill and a glow animation.
 
@@ -42,6 +42,7 @@ power_entity: sensor.grillplats_plug_power
 | `color` | `#ff9800` | Accent color when on, as `#rrggbb` |
 | `animation` | `true` | Glow animation |
 | `fan_spin` | `true` | Fan icon spins while on |
+| `tap_action` | `more-info` | Action when tapping the icon or name |
 
 Without `duration_entity`, the runtime pill counts from the plug's last state change, which can reset after a restart or a dropped connection.
 
