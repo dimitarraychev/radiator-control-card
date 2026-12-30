@@ -1,6 +1,6 @@
 /* Radiator Control Card: header, runtime pill and on/off toggle. Matches AC Control Card. */
 const TAG = "radiator-control-card";
-const CARD_VERSION = "0.1.4-beta";
+const CARD_VERSION = "0.1.5-beta";
 const EDITOR = `${TAG}-editor`;
 const HEAT = "255,152,0";
 const OFF = "142,142,147";
@@ -106,14 +106,41 @@ class RadiatorControlCard extends HTMLElement {
     const $ = (s) => this.shadowRoot.querySelector(s);
     this.$ = { card: $("ha-card"), tile: $(".tile ha-icon"), name: $(".name"), sub: $(".sub"),
       run: $(".runtime"), runText: $(".runtime span"), seg: $(".seg") };
-    const more = () => this.dispatchEvent(new CustomEvent("hass-more-info",
-      { detail: { entityId: this._config.entity }, bubbles: true, composed: true }));
-    $(".tile").addEventListener("click", more);
-    $(".info").addEventListener("click", more);
+    $(".tile").addEventListener("click", () => this._onTap());
+    $(".info").addEventListener("click", () => this._onTap());
     this.$.seg.addEventListener("click", (e) => {
       const b = e.target.closest("[data-s]");
       if (b) this._hass.callService("homeassistant", `turn_${b.dataset.s}`, { entity_id: this._config.entity });
     });
+  }
+
+  _onTap() {
+    const a = this._config.tap_action || { action: "more-info" };
+    const entityId = a.entity || this._config.entity;
+    switch (a.action) {
+      case "navigate":
+        if (!a.navigation_path) return;
+        history[a.navigation_replace ? "replaceState" : "pushState"](null, "", a.navigation_path);
+        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !!a.navigation_replace } }));
+        break;
+      case "more-info":
+        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+        break;
+      case "toggle":
+        this._hass.callService("homeassistant", "toggle", { entity_id: entityId });
+        break;
+      case "perform-action":
+      case "call-service": {
+        const svc = a.perform_action || a.service;
+        if (!svc) return;
+        const [domain, service] = svc.split(".");
+        this._hass.callService(domain, service, a.data || a.service_data || {}, a.target);
+        break;
+      }
+      case "url":
+        if (a.url_path) window.open(a.url_path, "_blank");
+        break;
+    }
   }
 
   static getConfigElement() { return document.createElement(EDITOR); }
@@ -181,12 +208,13 @@ class RadiatorControlCard extends HTMLElement {
 const LABELS = {
   entity: "Plug switch entity", name: "Name", icon: "Icon", power_entity: "Power sensor (optional)",
   duration_entity: "Runtime sensor (optional)", card_style: "Card style",
-  color: "Accent color, e.g. #ff9800", animation: "Glow animation", fan_spin: "Spinning fan animation",
+  color: "Accent color, e.g. #ff9800", animation: "Glow animation", fan_spin: "Spinning fan animation", tap_action: "Tap action (icon and name)",
 };
 const SCHEMA = [
   { name: "entity", required: true, selector: { entity: { domain: ["switch", "input_boolean"] } } },
   { name: "name", selector: { text: {} } },
   { name: "icon", selector: { icon: {} } },
+  { name: "tap_action", selector: { ui_action: {} } },
   { name: "power_entity", selector: { entity: { domain: "sensor", device_class: "power" } } },
   { name: "duration_entity", selector: { entity: { domain: ["sensor", "input_number"] } } },
   { name: "card_style", selector: { select: { mode: "dropdown", options: [
