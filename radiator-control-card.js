@@ -1,6 +1,6 @@
-/* Radiator Control Card: header, runtime pill and on/off toggle. Matches AC Control Card. */
+/* Radiator Control Card: header with runtime and on/off toggle. Matches AC Control Card. */
 const TAG = "radiator-control-card";
-const CARD_VERSION = "0.1.5-beta";
+const CARD_VERSION = "0.1.6-beta";
 const EDITOR = `${TAG}-editor`;
 const HEAT = "255,152,0";
 const OFF = "142,142,147";
@@ -17,7 +17,7 @@ class RadiatorControlCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" }).innerHTML = `
       <style>
-        :host { display: block; container-type: inline-size; }
+        :host { display: block; }
         ha-card {
           --rgb: ${OFF}; position: relative; overflow: hidden; box-sizing: border-box; padding: 12px;
           background: rgba(var(--rgb), .06); border: none; box-shadow: none;
@@ -34,11 +34,6 @@ class RadiatorControlCard extends HTMLElement {
           ha-card.active { animation: none; box-shadow: inset 0 0 14px rgba(var(--rgb), .22); }
         }
         .head { display: flex; align-items: center; gap: 8px; }
-        /* narrow cards: drop the clock icon so the name keeps more room */
-        @container (max-width: 380px) {
-          .runtime { padding: 5px 8px; font-size: 12.5px; }
-          .runtime ha-icon { display: none; }
-        }
         .tile {
           flex: none; width: 65px; height: 65px; border-radius: 50%; margin: -18px -4px -18px -18px;
           display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -51,13 +46,6 @@ class RadiatorControlCard extends HTMLElement {
         .name, .sub { line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .name { font-size: 14px; font-weight: 500; color: var(--primary-text-color); }
         .sub { font-size: 12px; color: var(--secondary-text-color); }
-        .runtime {
-          flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px 5px 8px;
-          border-radius: 999px; font-size: 13.5px; font-weight: 600; line-height: 1;
-          color: rgb(var(--rgb)); background: rgba(var(--rgb), .14); font-variant-numeric: tabular-nums;
-        }
-        .runtime ha-icon { display: flex; --mdc-icon-size: 18px; width: 18px; height: 18px; }
-        .runtime[hidden] { display: none; }
         .track {
           flex: none; padding: 4px; border-radius: 16px;
           background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
@@ -96,7 +84,6 @@ class RadiatorControlCard extends HTMLElement {
         <div class="head">
           <div class="tile"><ha-icon></ha-icon></div>
           <div class="info"><div class="name"></div><div class="sub"></div></div>
-          <div class="runtime" hidden><ha-icon icon="mdi:progress-clock"></ha-icon><span></span></div>
           <div class="track"><div class="seg"><div class="ind"></div>
             <button class="mbtn" data-s="on" title="Fan" aria-label="Fan"><ha-icon icon="mdi:fan"></ha-icon></button>
             <button class="mbtn" data-s="off" title="Off" aria-label="Off"><ha-icon icon="mdi:power"></ha-icon></button>
@@ -104,8 +91,7 @@ class RadiatorControlCard extends HTMLElement {
         </div>
       </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
-    this.$ = { card: $("ha-card"), tile: $(".tile ha-icon"), name: $(".name"), sub: $(".sub"),
-      run: $(".runtime"), runText: $(".runtime span"), seg: $(".seg") };
+    this.$ = { card: $("ha-card"), tile: $(".tile ha-icon"), name: $(".name"), sub: $(".sub"), seg: $(".seg") };
     $(".tile").addEventListener("click", () => this._onTap());
     $(".info").addEventListener("click", () => this._onTap());
     this.$.seg.addEventListener("click", (e) => {
@@ -180,7 +166,8 @@ class RadiatorControlCard extends HTMLElement {
     const unit = p?.attributes.unit_of_measurement || "W";
 
     let sub = !st ? "Entity not found" : !usable ? "Unavailable" : on ? "On" : "Off";
-    if (on && Number.isFinite(watts)) sub += ` · ${Math.round(watts * 10) / 10} ${unit}`;
+    const run = on ? this._runtime(st) : "";
+    if (run) sub += ` · ${run}`;
 
     el.name.textContent = c.name || st?.attributes.friendly_name || c.entity;
     el.sub.textContent = sub;
@@ -193,9 +180,6 @@ class RadiatorControlCard extends HTMLElement {
     el.card.classList.toggle("static", c.animation === false);
     el.card.classList.toggle("spin", c.fan_spin !== false);
     el.card.classList.toggle("bubble", c.card_style === "bubble");
-    const run = on ? this._runtime(st) : "";
-    el.run.hidden = !run;
-    el.runText.textContent = run;
     el.seg.classList.toggle("off", !on);
     el.seg.querySelectorAll(".mbtn").forEach((btn) => {
       btn.disabled = !usable;
@@ -206,7 +190,7 @@ class RadiatorControlCard extends HTMLElement {
 }
 
 const LABELS = {
-  entity: "Plug switch entity", name: "Name", icon: "Icon", power_entity: "Power sensor (optional)",
+  entity: "Plug switch entity", name: "Name", icon: "Icon", power_entity: "Power sensor (optional, for glow)",
   duration_entity: "Runtime sensor (optional)", card_style: "Card style",
   color: "Accent color, e.g. #ff9800", animation: "Glow animation", fan_spin: "Spinning fan animation", tap_action: "Tap action (icon and name)",
 };
@@ -249,5 +233,5 @@ if (!customElements.get(TAG)) customElements.define(TAG, RadiatorControlCard);
 if (!customElements.get(EDITOR)) customElements.define(EDITOR, RadiatorControlCardEditor);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: TAG, name: "Radiator Control Card", preview: true,
-  description: "On/off radiator card with runtime pill and glow." });
+  description: "On/off radiator card with runtime and glow." });
 console.info(`%c RADIATOR-CONTROL-CARD %c v${CARD_VERSION} `, "color:white;background:#FF9800;font-weight:700", "color:#FF9800;background:white");
